@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VOGUE NOIR — Fashion House</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@200;300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --cream: #f5f0e8;
+      --black: #0a0a0a;
+      --gold: #c9a96e;
+      --charcoal: #1a1a1a;
+      --smoke: #2e2e2e;
+      --muted: #888;
+      --white: #ffffff;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: var(--black);
+      color: var(--cream);
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* CUSTOM CURSOR */
+    .cursor {
+      position: fixed;
+      width: 10px; height: 10px;
+      background: var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.1s, width 0.3s, height 0.3s, background 0.3s;
+    }
+    .cursor-ring {
+      position: fixed;
+      width: 36px; height: 36px;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 99998;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, width 0.3s, height 0.3s, opacity 0.3s;
+      opacity: 0.6;
+    }
+    .cursor.hovered { width: 20px; height: 20px; }
+    .cursor-ring.hovered { width: 55px; height: 55px; opacity: 0.3; }
+
+    /* LOADING SCREEN */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--black);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.8s ease, visibility 0.8s;
+    }
+    #loader.hidden { opacity: 0; visibility: hidden; }
+    .loader-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.5rem;
+      letter-spacing: 0.3em;
+      color: var(--cream);
+      opacity: 0;
+      animation: fadeIn 0.8s 0.3s forwards;
+    }
+    .loader-line {
+      width: 0;
+      height: 1px;
+      background: var(--gold);
+      margin-top: 1.5rem;
+      animation: expandLine 1.4s 0.6s ease forwards;
+    }
+    .loader-sub {
+      font-size: 0.65rem;
+      letter-spacing: 0.5em;
+      color: var(--gold);
+      margin-top: 1rem;
+      opacity: 0;
+      animation: fadeIn 0.8s 1.2s forwards;
+    }
+    @keyframes fadeIn { to { opacity: 1; } }
+    @keyframes expandLine { to { width: 200px; } }
+
+    /* HERO / GENDER SELECTION */
+    #hero {
+      position: relative;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 20% 50%, rgba(201,169,110,0.07) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 50%, rgba(201,169,110,0.05) 0%, transparent 60%),
+        var(--black);
+    }
+    .grain {
+      position: absolute;
+      inset: 0;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px;
+      pointer-events: none;
+    }
+    .hero-top {
+      position: relative;
+      text-align: center;
+      margin-bottom: 5rem;
+      opacity: 0;
+      animation: slideUp 1s 1.8s ease forwards;
+    }
+    .brand-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 300;
+      letter-spacing: 0.4em;
+      line-height: 1;
+      color: var(--cream);
+    }
+    .brand-tagline {
+      font-size: 0.6rem;
+      letter-spacing: 0.6em;
+      color: var(--gold);
+      margin-top: 0.8rem;
+      text-transform: uppercase;
+    }
+    .hero-divider {
+      width: 60px;
+      height: 1px;
+      background: var(--gold);
+      margin: 1.2rem auto;
+    }
+
+    /* GENDER CARDS */
+    .gender-select {
+      position: relative;
+      display: flex;
+      gap: 0;
+      width: min(900px, 90vw);
+      height: 420px;
+      opacity: 0;
+      animation: slideUp 1s 2.1s ease forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .gender-card {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      cursor: none;
+      transition: flex 0.7s cubic-bezier(0.77,0,0.175,1);
+    }
+    .gender-card:hover { flex: 1.6; }
+    .gender-card:first-child { border-right: 1px solid rgba(201,169,110,0.2); }
+
+    .gender-card-bg {
+      position: absolute;
+      inset: 0;
+      transition: transform 0.8s cubic-bezier(0.77,0,0.175,1);
+    }
+    .gender-card:hover .gender-card-bg { transform: scale(1.05); }
+
+    .men-bg {
+      background: 
+        linear-gradient(160deg, rgba(20,20,20,0.4) 0%, rgba(0,0,0,0.7) 100%),
+        linear-gradient(to bottom right, #1a1a2e, #16213e, #0f3460);
+    }
+    .women-bg {
+      background:
+        linear-gradient(160deg, rgba(20,20,20,0.4) 0%, rgba(0,0,0,0.7) 100%),
+        linear-gradient(to bottom right, #2d1b1b, #3d1a1a, #5c1a1a);
+    }
+
+    /* Decorative silhouettes */
+    .silhouette {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0.12;
+      transition: opacity 0.5s, transform 0.8s cubic-bezier(0.77,0,0.175,1);
+    }
+    .gender-card:hover .silhouette { opacity: 0.22; transform: translateX(-50%) scale(1.05); }
+
+    .gender-card-content {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 2.5rem 2rem;
+      background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+    }
+
+    .gender-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      color: var(--cream);
+      transform: translateY(10px);
+      transition: transform 0.5s ease, color 0.3s;
+    }
+    .gender-card:hover .gender-label { transform: translateY(0); color: var(--gold); }
+
+    .gender-sub {
+      font-size: 0.6rem;
+      letter-spacing: 0.5em;
+      color: var(--muted);
+      margin-top: 0.4rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.4s 0.1s, transform 0.4s 0.1s;
+    }
+    .gender-card:hover .gender-sub { opacity: 1; transform: translateY(0); }
+
+    .gender-arrow {
+      width: 40px; height: 40px;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1.2rem;
+      opacity: 0;
+      transform: translateY(10px) scale(0.8);
+      transition: opacity 0.4s 0.15s, transform 0.4s 0.15s, background 0.3s;
+    }
+    .gender-card:hover .gender-arrow { opacity: 1; transform: translateY(0) scale(1); }
+    .gender-arrow:hover { background: var(--gold); }
+    .gender-arrow svg { fill: var(--gold); width: 14px; transition: fill 0.3s; }
+    .gender-arrow:hover svg { fill: var(--black); }
+
+    /* Corner decorations */
+    .corner {
+      position: absolute;
+      width: 20px; height: 20px;
+      opacity: 0.4;
+      transition: opacity 0.4s, width 0.4s, height 0.4s;
+    }
+    .corner-tl { top: 16px; left: 16px; border-top: 1px solid var(--gold); border-left: 1px solid var(--gold); }
+    .corner-tr { top: 16px; right: 16px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); }
+    .gender-card:hover .corner { opacity: 1; width: 28px; height: 28px; }
+
+    /* SECTION PAGES */
+    .section-page {
+      display: none;
+      min-height: 100vh;
+      background: var(--black);
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .section-page.active {
+      display: block;
+    }
+    .section-page.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* NAV */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 4rem;
+      border-bottom: 1px solid rgba(201,169,110,0.15);
+      background: rgba(10,10,10,0.95);
+      backdrop-filter: blur(10px);
+    }
+    .nav-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      letter-spacing: 0.3em;
+      color: var(--cream);
+    }
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .nav-back {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: none;
+      border: 1px solid rgba(201,169,110,0.3);
+      padding: 0.5rem 1.2rem;
+      cursor: none;
+      transition: background 0.3s, color 0.3s;
+    }
+    .nav-back:hover { background: var(--gold); color: var(--black); }
+
+    /* SECTION HEADER */
+    .section-header {
+      padding: 5rem 4rem 3rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+    .section-title-area {}
+    .section-eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.6em;
+      color: var(--gold);
+      margin-bottom: 0.8rem;
+    }
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      line-height: 1;
+      color: var(--cream);
+    }
+    .section-title em { font-style: italic; color: var(--gold); }
+    .section-count {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+    }
+
+    /* FILTER TABS */
+    .filter-bar {
+      padding: 0 4rem 2.5rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      padding: 0.55rem 1.4rem;
+      border: 1px solid rgba(201,169,110,0.2);
+      background: transparent;
+      color: var(--muted);
+      cursor: none;
+      transition: all 0.3s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(201,169,110,0.06);
+    }
+
+    /* PRODUCT GRID */
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 2px;
+      padding: 0 4rem 6rem;
+    }
+
+    .product-card {
+      position: relative;
+      overflow: hidden;
+      background: var(--charcoal);
+      cursor: none;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: cardReveal 0.6s ease forwards;
+    }
+    @keyframes cardReveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .product-img {
+      width: 100%;
+      padding-top: 130%;
+      position: relative;
+      overflow: hidden;
+    }
+    .product-img-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.7s cubic-bezier(0.77,0,0.175,1);
+    }
+    .product-card:hover .product-img-inner { transform: scale(1.06); }
+
+    /* SVG Product Illustrations */
+    .product-illustration {
+      width: 65%;
+      height: auto;
+      opacity: 0.9;
+    }
+
+    .product-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      display: flex;
+      align-items: flex-end;
+      padding: 1.5rem;
+    }
+    .product-card:hover .product-overlay { opacity: 1; }
+
+    .quick-add {
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--cream);
+      border: 1px solid rgba(245,240,232,0.4);
+      padding: 0.6rem 1.5rem;
+      background: transparent;
+      cursor: none;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      width: 100%;
+    }
+    .product-card:hover .quick-add { transform: translateY(0); }
+    .quick-add:hover { background: var(--gold); border-color: var(--gold); color: var(--black); }
+
+    .product-info {
+      padding: 1.2rem 1.5rem 1.5rem;
+    }
+    .product-badge {
+      font-size: 0.5rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+    }
+    .product-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      color: var(--cream);
+      letter-spacing: 0.05em;
+    }
+    .product-price-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.6rem;
+    }
+    .product-price {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+    .product-wishlist {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: none;
+      transition: color 0.3s;
+      font-size: 1rem;
+    }
+    .product-wishlist:hover { color: var(--gold); }
+
+    /* Color swatches */
+    .product-colors {
+      display: flex;
+      gap: 4px;
+      margin-top: 0.5rem;
+    }
+    .color-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      cursor: none;
+      transition: transform 0.2s;
+    }
+    .color-dot:hover { transform: scale(1.3); border-color: var(--gold); }
+
+    /* STAGGER ANIMATION DELAYS */
+    .product-card:nth-child(1) { animation-delay: 0.05s; }
+    .product-card:nth-child(2) { animation-delay: 0.12s; }
+    .product-card:nth-child(3) { animation-delay: 0.19s; }
+    .product-card:nth-child(4) { animation-delay: 0.26s; }
+    .product-card:nth-child(5) { animation-delay: 0.33s; }
+    .product-card:nth-child(6) { animation-delay: 0.4s; }
+    .product-card:nth-child(7) { animation-delay: 0.47s; }
+    .product-card:nth-child(8) { animation-delay: 0.54s; }
+
+    /* FEATURED BANNER */
+    .featured-banner {
+      margin: 0 4rem 4rem;
+      height: 300px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+    .banner-bg {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+      transition: transform 0.8s ease;
+    }
+    .featured-banner:hover .banner-bg { transform: scale(1.02); }
+    .banner-deco {
+      position: absolute;
+      right: 5%;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0.06;
+    }
+    .banner-content {
+      position: relative;
+      padding: 0 4rem;
+    }
+    .banner-eyebrow {
+      font-size: 0.55rem;
+      letter-spacing: 0.6em;
+      color: var(--gold);
+      margin-bottom: 0.8rem;
+    }
+    .banner-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 4rem);
+      font-weight: 300;
+      color: var(--cream);
+      line-height: 1.1;
+    }
+    .banner-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-top: 1.5rem;
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(201,169,110,0.3);
+      padding-bottom: 0.2rem;
+      transition: gap 0.3s, border-color 0.3s;
+    }
+    .banner-cta:hover { gap: 1.2rem; border-color: var(--gold); }
+
+    /* MARQUEE */
+    .marquee-strip {
+      overflow: hidden;
+      border-top: 1px solid rgba(201,169,110,0.1);
+      border-bottom: 1px solid rgba(201,169,110,0.1);
+      padding: 1rem 0;
+      margin-bottom: 4rem;
+    }
+    .marquee-track {
+      display: flex;
+      gap: 3rem;
+      width: max-content;
+      animation: marquee 20s linear infinite;
+    }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .marquee-item {
+      font-size: 0.6rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 3rem;
+    }
+    .marquee-item::after { content: '◆'; color: var(--gold); font-size: 0.4rem; }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid rgba(201,169,110,0.15);
+      padding: 3rem 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .footer-brand {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      letter-spacing: 0.3em;
+    }
+    .footer-copy {
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+    }
+
+    /* NOTIFICATION */
+    .notification {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--charcoal);
+      border: 1px solid rgba(201,169,110,0.3);
+      padding: 1rem 1.5rem;
+      z-index: 9000;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.4s ease;
+      pointer-events: none;
+      min-width: 220px;
+    }
+    .notification.show { opacity: 1; transform: translateY(0); }
+    .notif-label { font-size: 0.55rem; letter-spacing: 0.4em; color: var(--gold); margin-bottom: 0.3rem; }
+    .notif-text { font-family: 'Cormorant Garamond', serif; font-size: 1rem; color: var(--cream); }
+
+    @media (max-width: 768px) {
+      .gender-select { height: 300px; }
+      nav { padding: 1rem 1.5rem; }
+      .nav-links { display: none; }
+      .section-header, .filter-bar, .products-grid, .featured-banner, footer { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .featured-banner { height: 220px; margin: 0 1.5rem 3rem; }
+      .brand-name { letter-spacing: 0.15em; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notification">
+  <div class="notif-label">ADDED TO BAG</div>
+  <div class="notif-text" id="notif-text">Item</div>
+</div>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-brand">VOGUE NOIR</div>
+  <div class="loader-line"></div>
+  <div class="loader-sub">Fashion House · Est. 2024</div>
+</div>
+
+<!-- HERO -->
+<div id="hero">
+  <div class="hero-bg"></div>
+  <div class="grain"></div>
+
+  <div class="hero-top">
+    <div class="brand-name">VOGUE NOIR</div>
+    <div class="hero-divider"></div>
+    <div class="brand-tagline">Curated Fashion · Timeless Elegance</div>
+  </div>
+
+  <div class="gender-select">
+    <!-- MEN -->
+    <div class="gender-card" id="menCard" onclick="openSection('men')">
+      <div class="gender-card-bg men-bg"></div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+
+      <!-- SVG Man Silhouette -->
+      <svg class="silhouette" viewBox="0 0 120 260" width="160" fill="rgba(255,255,255,1)">
+        <ellipse cx="60" cy="28" rx="18" ry="20"/>
+        <rect x="35" y="50" width="50" height="80" rx="6"/>
+        <rect x="15" y="52" width="22" height="65" rx="8"/>
+        <rect x="83" y="52" width="22" height="65" rx="8"/>
+        <rect x="36" y="128" width="22" height="90" rx="8"/>
+        <rect x="62" y="128" width="22" height="90" rx="8"/>
+      </svg>
+
+      <div class="gender-card-content">
+        <div class="gender-label">MEN</div>
+        <div class="gender-sub">New Collection</div>
+        <div class="gender-arrow">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- WOMEN -->
+    <div class="gender-card" id="womenCard" onclick="openSection('women')">
+      <div class="gender-card-bg women-bg"></div>
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+
+      <!-- SVG Woman Silhouette -->
+      <svg class="silhouette" viewBox="0 0 120 270" width="155" fill="rgba(255,255,255,1)">
+        <ellipse cx="60" cy="26" rx="16" ry="18"/>
+        <path d="M38 50 Q60 46 82 50 L90 130 Q60 118 30 130 Z"/>
+        <rect x="16" y="52" width="20" height="60" rx="8"/>
+        <rect x="84" y="52" width="20" height="60" rx="8"/>
+        <path d="M35 128 Q50 122 60 124 Q70 122 85 128 L88 240 H72 L60 170 L48 240 H32 Z"/>
+      </svg>
+
+      <div class="gender-card-content">
+        <div class="gender-label">WOMEN</div>
+        <div class="gender-sub">SS 2025 Collection</div>
+        <div class="gender-arrow">
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MEN SECTION -->
+<div class="section-page" id="menSection">
+  <nav>
+    <div class="nav-brand">VOGUE NOIR</div>
+    <ul class="nav-links">
+      <li><a href="#">New In</a></li>
+      <li><a href="#">Suits</a></li>
+      <li><a href="#">Casual</a></li>
+      <li><a href="#">Accessories</a></li>
+    </ul>
+    <button class="nav-back" onclick="goBack()">← Back</button>
+  </nav>
+
+  <div class="section-header">
+    <div class="section-title-area">
+      <div class="section-eyebrow">Collection 2025</div>
+      <div class="section-title">Men's <em>Edit</em></div>
+    </div>
+    <div class="section-count">12 Pieces</div>
+  </div>
+
+  <!-- MARQUEE -->
+  <div class="marquee-strip">
+    <div class="marquee-track" id="menMarquee"></div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterProducts(this,'all','men')">All</button>
+    <button class="filter-btn" onclick="filterProducts(this,'suits','men')">Suits</button>
+    <button class="filter-btn" onclick="filterProducts(this,'casual','men')">Casual</button>
+    <button class="filter-btn" onclick="filterProducts(this,'outerwear','men')">Outerwear</button>
+    <button class="filter-btn" onclick="filterProducts(this,'accessories','men')">Accessories</button>
+  </div>
+
+  <div class="products-grid" id="menGrid"></div>
+
+  <div class="featured-banner">
+    <div class="banner-bg"></div>
+    <svg class="banner-deco" viewBox="0 0 300 300" width="400" fill="none" stroke="rgba(201,169,110,1)" stroke-width="0.5">
+      <circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="60"/>
+      <line x1="10" y1="150" x2="290" y2="150"/><line x1="150" y1="10" x2="150" y2="290"/>
+    </svg>
+    <div class="banner-content">
+      <div class="banner-eyebrow">Limited Edition</div>
+      <div class="banner-title">The Tailored<br/>Gentleman</div>
+      <a href="#" class="banner-cta">Explore the Full Lookbook →</a>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-brand">VOGUE NOIR</div>
+    <div class="footer-copy">© 2025 Vogue Noir. All rights reserved.</div>
+  </footer>
+</div>
+
+<!-- WOMEN SECTION -->
+<div class="section-page" id="womenSection">
+  <nav>
+    <div class="nav-brand">VOGUE NOIR</div>
+    <ul class="nav-links">
+      <li><a href="#">New In</a></li>
+      <li><a href="#">Dresses</a></li>
+      <li><a href="#">Tops</a></li>
+      <li><a href="#">Accessories</a></li>
+    </ul>
+    <button class="nav-back" onclick="goBack()">← Back</button>
+  </nav>
+
+  <div class="section-header">
+    <div class="section-title-area">
+      <div class="section-eyebrow">Collection 2025</div>
+      <div class="section-title">Women's <em>Edit</em></div>
+    </div>
+    <div class="section-count">12 Pieces</div>
+  </div>
+
+  <!-- MARQUEE -->
+  <div class="marquee-strip">
+    <div class="marquee-track" id="womenMarquee"></div>
+  </div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterProducts(this,'all','women')">All</button>
+    <button class="filter-btn" onclick="filterProducts(this,'dresses','women')">Dresses</button>
+    <button class="filter-btn" onclick="filterProducts(this,'tops','women')">Tops</button>
+    <button class="filter-btn" onclick="filterProducts(this,'bottoms','women')">Bottoms</button>
+    <button class="filter-btn" onclick="filterProducts(this,'accessories','women')">Accessories</button>
+  </div>
+
+  <div class="products-grid" id="womenGrid"></div>
+
+  <div class="featured-banner">
+    <div class="banner-bg"></div>
+    <svg class="banner-deco" viewBox="0 0 300 300" width="400" fill="none" stroke="rgba(201,169,110,1)" stroke-width="0.5">
+      <circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="100"/><circle cx="150" cy="150" r="60"/>
+      <line x1="10" y1="150" x2="290" y2="150"/><line x1="150" y1="10" x2="150" y2="290"/>
+    </svg>
+    <div class="banner-content">
+      <div class="banner-eyebrow">Exclusive Drop</div>
+      <div class="banner-title">La Femme<br/>Élégante</div>
+      <a href="#" class="banner-cta">View Full Collection →</a>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-brand">VOGUE NOIR</div>
+    <div class="footer-copy">© 2025 Vogue Noir. All rights reserved.</div>
+  </footer>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────
+const menProducts = [
+  { name: "Onyx Suit Jacket", badge: "New In", price: "$349", category: "suits", colors: ["#1a1a1a","#4a4a3a","#2d2d2d"], svg: drawSuitJacket('#1a1a2e','#c9a96e') },
+  { name: "Merino Turtleneck", badge: "Bestseller", price: "$189", category: "casual", colors: ["#ffffff","#1a1a1a","#8b4a3a"], svg: drawTurtleneck('#fff8f0','#888') },
+  { name: "Wool Overcoat", badge: "Limited", price: "$520", category: "outerwear", colors: ["#2d2d2d","#6b5a3a","#1a1a1a"], svg: drawCoat('#1a1a1a','#c9a96e') },
+  { name: "Linen Trousers", badge: "New In", price: "$240", category: "casual", colors: ["#d4c9b0","#1a1a1a","#5a4a3a"], svg: drawTrousers('#d4c9b0','#aaa') },
+  { name: "Silk Dress Shirt", badge: "Classic", price: "$175", category: "suits", colors: ["#f0f0f0","#b8c4cc","#1a1a1a"], svg: drawShirt('#f0f0f0','#888') },
+  { name: "Cashmere Scarf", badge: "Accessory", price: "$145", category: "accessories", colors: ["#8b6a4a","#1a1a1a","#d4c9b0"], svg: drawScarf('#c9a96e','#8b6a4a') },
+  { name: "Slim-Fit Chinos", badge: "Essential", price: "$195", category: "casual", colors: ["#d4c9b0","#4a5a3a","#1a1a1a"], svg: drawTrousers('#6b7a5a','#555') },
+  { name: "Leather Belt", badge: "Accessory", price: "$98", category: "accessories", colors: ["#3a2a1a","#1a1a1a","#8b6a4a"], svg: drawBelt('#3a2a1a','#c9a96e') },
+  { name: "Blazer — Stone", badge: "New In", price: "$420", category: "suits", colors: ["#c4bdb0","#8b8070","#1a1a1a"], svg: drawSuitJacket('#c4bdb0','#888') },
+  { name: "Roll-Neck Knit", badge: "FW 2025", price: "$210", category: "casual", colors: ["#2d3a2a","#8b4a3a","#1a1a1a"], svg: drawTurtleneck('#2d3a2a','#555') },
+  { name: "Trench Coat", badge: "Iconic", price: "$680", category: "outerwear", colors: ["#c4a87a","#1a1a1a","#8b7a5a"], svg: drawCoat('#c4a87a','#8b7a5a') },
+  { name: "Suede Gloves", badge: "Accessory", price: "$120", category: "accessories", colors: ["#6b4a2a","#1a1a1a","#c4a87a"], svg: drawGloves('#6b4a2a','#c9a96e') },
+];
+
+const womenProducts = [
+  { name: "Silk Evening Gown", badge: "Limited", price: "$580", category: "dresses", colors: ["#1a1a2e","#8b3a5a","#c9a96e"], svg: drawGown('#1a1a2e','#c9a96e') },
+  { name: "Cashmere Wrap Top", badge: "New In", price: "$265", category: "tops", colors: ["#f5e6d0","#d4b896","#8b4a3a"], svg: drawWrapTop('#f5e6d0','#c9a96e') },
+  { name: "Tailored Blazer", badge: "Bestseller", price: "$390", category: "tops", colors: ["#1a1a1a","#c4bdb0","#5a4a3a"], svg: drawWomenBlazer('#1a1a1a','#c9a96e') },
+  { name: "Midi Silk Dress", badge: "SS 2025", price: "$440", category: "dresses", colors: ["#e8d5c4","#8b3a5a","#1a1a1a"], svg: drawMidiDress('#e8d5c4','#c9a96e') },
+  { name: "Wide-Leg Trousers", badge: "New In", price: "$280", category: "bottoms", colors: ["#c4bdb0","#1a1a1a","#d4c9b0"], svg: drawWideLeg('#c4bdb0','#aaa') },
+  { name: "Pearl Drop Earrings", badge: "Accessory", price: "$95", category: "accessories", colors: ["#f0f0f0","#c9a96e","#1a1a1a"], svg: drawEarrings('#f0f0f0','#c9a96e') },
+  { name: "Linen Shirt Dress", badge: "Resort", price: "$320", category: "dresses", colors: ["#f0e8d8","#d4c9b0","#8b7a5a"], svg: drawGown('#f0e8d8','#aaa') },
+  { name: "Knit Crop Top", badge: "Trending", price: "$165", category: "tops", colors: ["#2d2d3e","#8b4a3a","#f5e6d0"], svg: drawWrapTop('#2d2d3e','#888') },
+  { name: "Pleated Maxi Skirt", badge: "New In", price: "$295", category: "bottoms", colors: ["#8b3a5a","#1a1a1a","#c4bdb0"], svg: drawSkirt('#8b3a5a','#c9a96e') },
+  { name: "Satin Slip Dress", badge: "Evening", price: "$495", category: "dresses", colors: ["#c9a96e","#1a1a2e","#8b3a5a"], svg: drawMidiDress('#c9a96e','#8b7a5a') },
+  { name: "Gold Chain Necklace", badge: "Accessory", price: "$180", category: "accessories", colors: ["#c9a96e","#f0f0f0","#3a2a1a"], svg: drawNecklace('#c9a96e','#b89a5e') },
+  { name: "Wool Pencil Skirt", badge: "Classic", price: "$245", category: "bottoms", colors: ["#1a1a1a","#c4bdb0","#6b5a3a"], svg: drawSkirt('#1a1a1a','#888') },
+];
+
+// ─── SVG DRAWING HELPERS ─────────────────────────────────────
+function drawSuitJacket(c1,c2){return`<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="20" y="30" width="60" height="80" rx="4" fill="${c1}"/><polygon points="50,30 35,30 20,55 35,55" fill="${c2}" opacity="0.6"/><polygon points="50,30 65,30 80,55 65,55" fill="${c2}" opacity="0.6"/><rect x="44" y="32" width="12" height="30" fill="${c2}" opacity="0.4"/><rect x="30" y="10" width="40" height="24" rx="20" fill="${c1}"/><circle cx="50" cy="22" r="10" fill="${c1}"/><rect x="10" y="32" width="16" height="60" rx="6" fill="${c1}"/><rect x="74" y="32" width="16" height="60" rx="6" fill="${c1}"/></svg>`}
+function drawTurtleneck(c1,c2){return`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="22" y="22" width="56" height="80" rx="5" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="38" y="5" width="24" height="22" rx="10" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="5" y="24" width="18" height="55" rx="7" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="77" y="24" width="18" height="55" rx="7" fill="${c1}" stroke="${c2}" stroke-width="1"/></svg>`}
+function drawCoat(c1,c2){return`<svg viewBox="0 0 110 150" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="15" y="20" width="80" height="115" rx="5" fill="${c1}"/><polygon points="55,20 35,20 15,50 35,50" fill="${c2}" opacity="0.5"/><polygon points="55,20 75,20 95,50 75,50" fill="${c2}" opacity="0.5"/><rect x="2" y="22" width="18" height="90" rx="7" fill="${c1}"/><rect x="90" y="22" width="18" height="90" rx="7" fill="${c1}"/><circle cx="55" cy="65" r="3" fill="${c2}"/><circle cx="55" cy="82" r="3" fill="${c2}"/><circle cx="55" cy="99" r="3" fill="${c2}"/></svg>`}
+function drawTrousers(c1,c2){return`<svg viewBox="0 0 90 140" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="12" y="8" width="66" height="30" rx="4" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="12" y="36" width="30" height="90" rx="5" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="48" y="36" width="30" height="90" rx="5" fill="${c1}" stroke="${c2}" stroke-width="1"/></svg>`}
+function drawShirt(c1,c2){return`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="20" y="20" width="60" height="85" rx="4" fill="${c1}" stroke="${c2}" stroke-width="1"/><polygon points="50,20 38,20 22,40 34,40" fill="${c2}" opacity="0.5"/><polygon points="50,20 62,20 78,40 66,40" fill="${c2}" opacity="0.5"/><rect x="5" y="22" width="16" height="55" rx="7" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="79" y="22" width="16" height="55" rx="7" fill="${c1}" stroke="${c2}" stroke-width="1"/><rect x="46" y="22" width="8" height="25" fill="${c2}" opacity="0.3"/><circle cx="50" cy="48" r="2" fill="${c2}"/><circle cx="50" cy="62" r="2" fill="${c2}"/></svg>`}
+function drawScarf(c1,c2){return`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="30" y="10" width="40" height="80" rx="8" fill="${c1}"/><rect x="18" y="50" width="16" height="35" rx="6" fill="${c2}" transform="rotate(-20 26 67)"/><line x1="30" y1="20" x2="70" y2="20" stroke="${c2}" stroke-width="2" opacity="0.4"/><line x1="30" y1="35" x2="70" y2="35" stroke="${c2}" stroke-width="2" opacity="0.4"/><line x1="30" y1="50" x2="70" y2="50" stroke="${c2}" stroke-width="2" opacity="0.4"/></svg>`}
+function drawBelt(c1,c2){return`<svg viewBox="0 0 120 50" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="5" y="18" width="110" height="14" rx="5" fill="${c1}"/><rect x="52" y="12" width="20" height="26" rx="3" fill="${c2}" stroke="${c1}" stroke-width="1.5"/><rect x="58" y="18" width="8" height="14" rx="1.5" fill="${c1}"/><line x1="62" y1="14" x2="62" y2="38" stroke="${c1}" stroke-width="2"/></svg>`}
+function drawGloves(c1,c2){return`<svg viewBox="0 0 100 110" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="30" y="40" width="40" height="55" rx="10" fill="${c1}"/><rect x="28" y="20" width="10" height="30" rx="5" fill="${c1}"/><rect x="40" y="15" width="10" height="35" rx="5" fill="${c1}"/><rect x="52" y="18" width="10" height="32" rx="5" fill="${c1}"/><rect x="64" y="22" width="10" height="28" rx="5" fill="${c1}"/><rect x="28" y="38" width="44" height="8" fill="${c2}" opacity="0.4"/></svg>`}
+function drawGown(c1,c2){return`<svg viewBox="0 0 100 150" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><path d="M35 20 Q50 14 65 20 L80 150 H20 Z" fill="${c1}"/><rect x="38" y="8" width="24" height="16" rx="8" fill="${c1}"/><path d="M50 60 Q30 90 20 150 H80 Q70 90 50 60Z" fill="${c2}" opacity="0.15"/></svg>`}
+function drawWrapTop(c1,c2){return`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><path d="M20 20 Q50 14 80 20 L78 90 H22 Z" fill="${c1}"/><path d="M20 20 L48 50 L20 80" fill="none" stroke="${c2}" stroke-width="2" opacity="0.5"/><rect x="5" y="22" width="14" height="45" rx="6" fill="${c1}"/><rect x="81" y="22" width="14" height="45" rx="6" fill="${c1}"/></svg>`}
+function drawWomenBlazer(c1,c2){return`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="22" y="22" width="56" height="80" rx="4" fill="${c1}"/><polygon points="50,22 32,22 18,45 32,45" fill="${c2}" opacity="0.4"/><polygon points="50,22 68,22 82,45 68,45" fill="${c2}" opacity="0.4"/><rect x="6" y="24" width="14" height="58" rx="6" fill="${c1}"/><rect x="80" y="24" width="14" height="58" rx="6" fill="${c1}"/><circle cx="50" cy="55" r="2.5" fill="${c2}"/><circle cx="50" cy="70" r="2.5" fill="${c2}"/></svg>`}
+function drawMidiDress(c1,c2){return`<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><path d="M32 20 Q50 14 68 20 L75 80 Q60 72 50 74 Q40 72 25 80 Z" fill="${c1}"/><path d="M25 80 Q40 72 50 74 Q60 72 75 80 L80 140 H20 Z" fill="${c2}" opacity="0.7"/><rect x="35" y="8" width="30" height="14" rx="6" fill="${c1}"/></svg>`}
+function drawWideLeg(c1,c2){return`<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="18" y="8" width="64" height="25" rx="4" fill="${c1}" stroke="${c2}" stroke-width="1"/><path d="M18 32 L10 140 H42 L50 80 L58 140 H90 L82 32 Z" fill="${c1}" stroke="${c2}" stroke-width="1"/></svg>`}
+function drawEarrings(c1,c2){return`<svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><circle cx="25" cy="20" r="8" fill="${c2}"/><line x1="25" y1="28" x2="25" y2="45" stroke="${c2}" stroke-width="2"/><circle cx="25" cy="58" r="14" fill="${c1}" stroke="${c2}" stroke-width="1.5"/><circle cx="55" cy="20" r="8" fill="${c2}"/><line x1="55" y1="28" x2="55" y2="45" stroke="${c2}" stroke-width="2"/><circle cx="55" cy="58" r="14" fill="${c1}" stroke="${c2}" stroke-width="1.5"/></svg>`}
+function drawSkirt(c1,c2){return`<svg viewBox="0 0 100 120" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><rect x="28" y="8" width="44" height="16" rx="4" fill="${c1}"/><path d="M28 24 L10 120 H90 L72 24 Z" fill="${c1}"/><path d="M28 24 L25 60 L10 120" fill="none" stroke="${c2}" stroke-width="1" opacity="0.4"/><path d="M72 24 L75 60 L90 120" fill="none" stroke="${c2}" stroke-width="1" opacity="0.4"/></svg>`}
+function drawNecklace(c1,c2){return`<svg viewBox="0 0 100 80" xmlns="http://www.w3.org/2000/svg" class="product-illustration"><path d="M10 20 Q50 60 90 20" fill="none" stroke="${c1}" stroke-width="3"/><circle cx="10" cy="20" r="4" fill="${c1}"/><circle cx="30" cy="38" r="3" fill="${c1}"/><circle cx="50" cy="46" r="4" fill="${c1}"/><circle cx="70" cy="38" r="3" fill="${c1}"/><circle cx="90" cy="20" r="4" fill="${c1}"/><path d="M46 46 L50 62" stroke="${c2}" stroke-width="2"/><polygon points="50,64 44,74 56,74" fill="${c2}"/></svg>`}
+
+// ─── RENDER FUNCTIONS ────────────────────────────────────────────
+function renderProducts(products, gridId) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  products.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'product-card';
+    card.dataset.category = p.category;
+    const colors = p.colors.map(c => `<div class="color-dot" style="background:${c}" title="${c}"></div>`).join('');
+    card.innerHTML = `
+      <div class="product-img">
+        <div class="product-img-inner">${p.svg}</div>
+        <div class="product-overlay">
+          <button class="quick-add" onclick="addToBag('${p.name}')">Add to Bag</button>
+        </div>
+      </div>
+      <div class="product-info">
+        <div class="product-badge">${p.badge}</div>
+        <div class="product-name">${p.name}</div>
+        <div class="product-price-row">
+          <div class="product-price">${p.price}</div>
+          <button class="product-wishlist" onclick="event.stopPropagation()">♡</button>
+        </div>
+        <div class="product-colors">${colors}</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function filterProducts(btn, category, gender) {
+  const btns = btn.parentElement.querySelectorAll('.filter-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const products = gender === 'men' ? menProducts : womenProducts;
+  const gridId = gender === 'men' ? 'menGrid' : 'womenGrid';
+  const filtered = category === 'all' ? products : products.filter(p => p.category === category);
+  renderProducts(filtered, gridId);
+}
+
+// ─── NAVIGATION ────────────────────────────────────────────────
+function openSection(gender) {
+  document.getElementById('hero').style.display = 'none';
+  const sec = document.getElementById(gender + 'Section');
+  sec.classList.add('active');
+  setTimeout(() => sec.classList.add('visible'), 20);
+  window.scrollTo(0,0);
+}
+
+function goBack() {
+  ['menSection','womenSection'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('visible');
+    setTimeout(() => el.classList.remove('active'), 600);
+  });
+  document.getElementById('hero').style.display = 'flex';
+}
+
+// ─── NOTIFICATION ──────────────────────────────────────────────
+function addToBag(name) {
+  const notif = document.getElementById('notification');
+  document.getElementById('notif-text').textContent = name;
+  notif.classList.add('show');
+  clearTimeout(window._notifTimer);
+  window._notifTimer = setTimeout(() => notif.classList.remove('show'), 2800);
+}
+
+// ─── MARQUEE ────────────────────────────────────────────────────
+function buildMarquee(id, items) {
+  const track = document.getElementById(id);
+  const repeated = [...items, ...items];
+  track.innerHTML = repeated.map(t => `<span class="marquee-item">${t}</span>`).join('');
+}
+buildMarquee('menMarquee', ['New Arrivals','Suits & Blazers','Casual Wear','Outerwear','FW 2025','Made in Italy','Premium Quality','Limited Edition']);
+buildMarquee('womenMarquee', ['New Arrivals','SS 2025','Evening Wear','Resort Collection','Accessories','Handcrafted','Capsule Collection','La Élite']);
+
+// ─── LOADER ─────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  renderProducts(menProducts, 'menGrid');
+  renderProducts(womenProducts, 'womenGrid');
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 2200);
+});
+
+// ─── CURSOR ──────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; cursor.style.left = mx+'px'; cursor.style.top = my+'px'; });
+function animateRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx+'px';
+  ring.style.top = ry+'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+document.querySelectorAll('button, a, .gender-card, .product-card, .filter-btn').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.classList.add('hovered'); ring.classList.add('hovered'); });
+  el.addEventListener('mouseleave', () => { cursor.classList.remove('hovered'); ring.classList.remove('hovered'); });
+});
+</script>
+</body>
+</html>
